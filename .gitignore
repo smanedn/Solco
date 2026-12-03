@@ -1,26 +1,40 @@
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
+*.egg-info/
+.Python
 .venv/
 venv/
+env/
 .env
+.env.*
+.pytest_cache/
 
 # Solco runtime data
 history.json
 
-# Downloaded audio and leftovers
+# Downloaded audio, thumbnails, and yt-dlp leftovers
 *.mp3
 *.m4a
 *.opus
 *.flac
 *.wav
+*.webm
+*.ogg
+*.aac
 *.part
 *.ytdl
+*.temp.*
 *.webp
 *.jpg
+*.jpeg
 
 # OS / editors
 .DS_Store
 Thumbs.db
+desktop.ini
 .idea/
 .vscode/
+*.swp
+*.swo

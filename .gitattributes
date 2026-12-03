@@ -1,26 +1,39 @@
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.env
+# Auto detect text files and normalize line endings to LF
+* text=auto
 
-# Solco runtime data
-history.json
+# Source and text files
+*.py text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.sh text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+LICENSE text eol=lf
 
-# Downloaded audio and leftovers
-*.mp3
-*.m4a
-*.opus
-*.flac
-*.wav
-*.part
-*.ytdl
-*.webp
-*.jpg
+# Windows scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
 
-# OS / editors
-.DS_Store
-Thumbs.db
-.idea/
-.vscode/
+# Binary files
+*.mp3 binary
+*.m4a binary
+*.opus binary
+*.flac binary
+*.wav binary
+*.ogg binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary

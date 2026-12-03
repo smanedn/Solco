@@ -1,185 +1,411 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Solco</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💿</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solco Studio — Hi-Fi Audio Lathe</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%23111015' stroke='%23f05336' stroke-width='3'/><circle cx='32' cy='32' r='20' fill='none' stroke='%23ffffff26' stroke-width='1.5'/><circle cx='32' cy='32' r='11' fill='%23f05336'/><circle cx='32' cy='32' r='3' fill='%23111015'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<main>
-<header>
-  <h1>Solco</h1>
-  <p>Type the songs you want, one per line. Solco downloads them to your computer with cover art and tags.</p>
-  <nav class="pills tabs" id="tabs"><button aria-pressed="true" data-v="download">Download</button><button aria-pressed="false" data-v="history">History</button></nav>
-</header>
-
-<div class="grid" id="v-download">
-<section>
-  <textarea id="items" aria-label="Songs to download" placeholder="Daft Punk - Digital Love&#10;Nina Simone - Feeling Good&#10;https://www.youtube.com/playlist?list=…"></textarea>
-  <span class="lbl">Format</span>
-  <div class="pills" id="fmts">
-    <button aria-pressed="true" data-f="mp3">MP3</button><button aria-pressed="false" data-f="m4a">M4A</button><button aria-pressed="false" data-f="opus">Opus</button><button aria-pressed="false" data-f="flac">FLAC</button><button aria-pressed="false" data-f="wav">WAV</button>
+  <div class="ambient" aria-hidden="true">
+    <div class="glow glow-a"></div>
+    <div class="glow glow-b"></div>
+    <div class="grain"></div>
   </div>
-  <label class="lbl" for="q">Quality</label>
-  <select id="q"><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option></select>
-  <label class="lbl" for="dir">Destination folder</label>
-  <div class="field"><input id="dir" spellcheck="false"><button class="ghost" id="open">Open</button></div>
-  <button id="go" disabled>Download</button>
-</section>
 
-<section>
-  <div class="record" id="record" aria-live="polite">
-    <div class="disc"></div>
-    <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="48"/><circle class="pg" id="pg" cx="50" cy="50" r="48" pathLength="100"/></svg>
-    <div class="label"><b id="pct">–</b><small id="cap">waiting</small></div>
+  <div class="shell">
+    <!-- Top Architectural Studio Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32">
+            <circle cx="18" cy="18" r="16.5" fill="currentColor" opacity=".12" stroke="currentColor" stroke-width="1.2"/>
+            <circle cx="18" cy="18" r="12.5" fill="none" stroke="currentColor" stroke-width=".7" opacity=".35"/>
+            <circle cx="18" cy="18" r="9.2" fill="none" stroke="currentColor" stroke-width=".7" opacity=".35"/>
+            <circle cx="18" cy="18" r="5.5" fill="var(--accent)"/>
+            <circle cx="18" cy="18" r="1.6" fill="var(--bg)"/>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <h1>Solco</h1>
+            <span class="edition-tag">STUDIO MK II</span>
+          </div>
+          <p class="brand-sub">Local Hi-Fi Audio Lathe · 127.0.0.1</p>
+        </div>
+      </div>
+
+      <nav class="nav-switch" id="navTabs" aria-label="Workspace views">
+        <button class="nav-btn" data-view="deck" aria-pressed="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Cutting Deck</span>
+          <span class="nav-count" id="navQueueCount" hidden>0</span>
+        </button>
+        <button class="nav-btn" data-view="crate" aria-pressed="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="17" y2="8"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="13" y2="16"/></svg>
+          <span>Record Crate</span>
+          <span class="nav-count" id="navHistCount" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-meta">
+        <div class="engine-pill" id="engineStatus" title="Local server & FFmpeg status">
+          <span class="led" id="engineLed"></span>
+          <span id="engineText">Connecting…</span>
+        </div>
+        <button class="icon-btn" id="themeToggle" aria-label="Toggle color theme" title="Switch Listening Room / Daylight Studio theme">
+          <svg class="ico-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="ico-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: CUTTING DECK -->
+    <main class="workspace" id="viewDeck">
+      <!-- Left Console: Source Input & Mastering Controls -->
+      <section class="panel console-panel" aria-label="Track input and audio settings">
+        <div class="panel-head">
+          <div class="panel-label">
+            <span class="mono-tag">01 / INPUT</span>
+            <h2>Source Queue</h2>
+          </div>
+          <div class="mini-actions">
+            <button type="button" class="chip-btn" id="pasteBtn" title="Paste from clipboard">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Paste
+            </button>
+            <button type="button" class="chip-btn" id="clearInputBtn" hidden>Clear</button>
+          </div>
+        </div>
+
+        <div class="dropzone" id="dropzone">
+          <textarea id="items" rows="7" spellcheck="false" aria-label="Songs, YouTube links, or playlists — one per line" placeholder="Type “Artist - Title” or paste YouTube links &amp; playlists, one per line…&#10;&#10;Masayoshi Takanaka - Brasilian Skies&#10;Daft Punk - Digital Love&#10;https://www.youtube.com/playlist?list=…"></textarea>
+          <div class="drop-overlay" aria-hidden="true">
+            <span>Drop links or a .txt tracklist here</span>
+          </div>
+        </div>
+
+        <!-- Live Parser Diagnostics -->
+        <div class="analyzer" id="analyzer" aria-live="polite">
+          <div class="analyzer-chips" id="analyzerChips">
+            <span class="hint-text">One track, video, or playlist per line · Drop a .txt file anytime</span>
+          </div>
+        </div>
+
+        <div class="inline-alert" id="spotifyWarn" hidden role="alert">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div>
+            <strong>Spotify links aren’t supported.</strong>
+            <span>Replace Spotify URLs with <code>Artist - Title</code> or a YouTube link.</span>
+          </div>
+        </div>
+
+        <!-- Codec Matrix -->
+        <div class="control-block">
+          <div class="control-head">
+            <span class="mono-tag">02 / CODEC</span>
+            <span class="control-note" id="fmtNote">Universal ID3 tags &amp; embedded cover art</span>
+          </div>
+          <div class="codec-grid" id="fmts" role="group" aria-label="Audio format">
+            <button type="button" class="codec-key" data-f="mp3" aria-pressed="true">
+              <span class="key-dot"></span>
+              <strong>MP3</strong>
+              <small>Universal</small>
+            </button>
+            <button type="button" class="codec-key" data-f="m4a" aria-pressed="false">
+              <span class="key-dot"></span>
+              <strong>M4A</strong>
+              <small>AAC Native</small>
+            </button>
+            <button type="button" class="codec-key" data-f="opus" aria-pressed="false">
+              <span class="key-dot"></span>
+              <strong>OPUS</strong>
+              <small>Optimal</small>
+            </button>
+            <button type="button" class="codec-key" data-f="flac" aria-pressed="false">
+              <span class="key-dot"></span>
+              <strong>FLAC</strong>
+              <small>Lossless</small>
+            </button>
+            <button type="button" class="codec-key" data-f="wav" aria-pressed="false">
+              <span class="key-dot"></span>
+              <strong>WAV</strong>
+              <small>Raw PCM</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bitrate Segmented Rail -->
+        <div class="control-block">
+          <div class="control-head">
+            <span class="mono-tag">03 / BITRATE</span>
+            <span class="control-note mono-val" id="qualityNote">320 KBPS · CBR</span>
+          </div>
+          <div class="bitrate-rail" id="qualityRail" role="group" aria-label="Audio bitrate">
+            <button type="button" class="rate-btn" data-q="128" aria-pressed="false">128k</button>
+            <button type="button" class="rate-btn" data-q="192" aria-pressed="false">192k</button>
+            <button type="button" class="rate-btn" data-q="256" aria-pressed="false">256k</button>
+            <button type="button" class="rate-btn" data-q="320" aria-pressed="true">320k</button>
+            <div class="lossless-cover" id="losslessCover" aria-hidden="true">
+              <span>NATIVE UNCOMPRESSED / LOSSLESS MASTER</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Destination Directory -->
+        <div class="control-block">
+          <div class="control-head">
+            <span class="mono-tag">04 / OUTPUT FOLDER</span>
+            <span class="control-note">Saved inside your user directory</span>
+          </div>
+          <div class="path-field">
+            <span class="path-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </span>
+            <input id="dir" type="text" spellcheck="false" aria-label="Destination folder">
+            <button type="button" class="open-btn" id="openDirBtn" title="Reveal folder on your computer">
+              <span>Open</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Action Trigger -->
+        <button type="button" class="cta-btn" id="goBtn" disabled>
+          <span class="cta-shine" aria-hidden="true"></span>
+          <span class="cta-main">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="goLabel">Add Tracks to Press</span>
+          </span>
+          <kbd class="kbd-hint" aria-hidden="true">Ctrl ↵</kbd>
+        </button>
+      </section>
+
+      <!-- Right Stage: Precision Turntable & Live Queue -->
+      <div class="stage-col">
+        <!-- Hi-Fi Turntable Plinth -->
+        <section class="panel deck-panel" id="deckPanel" aria-label="Turntable status monitor">
+          <div class="screw screw-tl" aria-hidden="true"></div>
+          <div class="screw screw-tr" aria-hidden="true"></div>
+          <div class="screw screw-bl" aria-hidden="true"></div>
+          <div class="screw screw-br" aria-hidden="true"></div>
+
+          <div class="deck-top">
+            <div class="deck-spec">
+              <span class="mono-tag">DIRECT DRIVE · QUARTZ LOCK</span>
+              <span class="rpm-readout" id="rpmReadout">00.0 RPM</span>
+            </div>
+            <button type="button" class="chip-btn" id="testSpinBtn" title="Preview platter rotation and tonearm cueing">
+              <span class="spin-dot"></span>
+              <span id="testSpinLabel">Test Platter</span>
+            </button>
+          </div>
+
+          <div class="turntable-stage">
+            <div class="platter-wrap" id="platterWrap">
+              <!-- Outer Strobe Rim & Progress Arc -->
+              <svg class="platter-ring" viewBox="0 0 240 240" aria-hidden="true">
+                <defs>
+                  <linearGradient id="grooveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#f05336"/>
+                    <stop offset="60%" stop-color="#e0ad52"/>
+                    <stop offset="100%" stop-color="#45d483"/>
+                  </linearGradient>
+                </defs>
+                <circle class="strobe-dots" cx="120" cy="120" r="114"/>
+                <circle class="arc-track" cx="120" cy="120" r="106"/>
+                <circle class="arc-fill" id="progressArc" cx="120" cy="120" r="106" pathLength="100"/>
+              </svg>
+
+              <!-- Spinning 12-inch Vinyl Disc -->
+              <div class="vinyl" id="vinylDisc">
+                <div class="vinyl-grooves"></div>
+                <div class="vinyl-sheen"></div>
+                <div class="vinyl-label" id="vinylLabel">
+                  <img class="label-art" id="labelArt" alt="" hidden>
+                  <div class="label-default" id="labelDefault">
+                    <span class="label-brand">Solco</span>
+                    <span class="label-meta">33⅓ RPM · HI-FI</span>
+                  </div>
+                  <div class="spindle"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Articulated Tonearm Assembly -->
+            <div class="tonearm-mount" aria-hidden="true">
+              <div class="gimbal-base">
+                <div class="gimbal-ring"></div>
+              </div>
+              <div class="tonearm-pivot" id="tonearmPivot">
+                <svg class="tonearm-svg" viewBox="0 0 110 240" fill="none">
+                  <!-- Counterweight -->
+                  <rect x="47" y="4" width="16" height="24" rx="4" fill="#3a3740" stroke="#7c7684" stroke-width="1"/>
+                  <rect x="49" y="10" width="12" height="3" fill="#e0ad52" opacity=".75"/>
+                  <!-- Gimbal collar -->
+                  <circle cx="55" cy="46" r="13" fill="#232129" stroke="#6d6874" stroke-width="1.5"/>
+                  <circle cx="55" cy="46" r="5" fill="#e0ad52"/>
+                  <!-- S-shaped brushed metal arm -->
+                  <path d="M55 58 L55 128 C55 154, 42 164, 30 182 L22 194" stroke="url(#armMetal)" stroke-width="5.5" stroke-linecap="round"/>
+                  <defs>
+                    <linearGradient id="armMetal" x1="20" y1="50" x2="65" y2="200" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#d7d2cc"/>
+                      <stop offset="50%" stop-color="#8d8781"/>
+                      <stop offset="100%" stop-color="#efeae3"/>
+                    </linearGradient>
+                  </defs>
+                  <!-- Headshell & Stylus -->
+                  <g transform="translate(18 194) rotate(28)">
+                    <rect x="-7" y="0" width="14" height="26" rx="3" fill="#1c1a22" stroke="#99928b" stroke-width="1.2"/>
+                    <rect x="-4" y="19" width="8" height="7" rx="1.5" fill="#f05336"/>
+                    <circle class="stylus-led" cx="0" cy="26" r="2.2" fill="#ff9f43"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- OLED Telemetry Readout -->
+          <div class="oled-bar" aria-live="polite">
+            <div class="oled-primary">
+              <div class="oled-pct-wrap">
+                <span class="oled-pct" id="pctReadout">00</span>
+                <span class="oled-unit" id="pctUnit">%</span>
+              </div>
+              <div class="oled-track-info">
+                <span class="oled-state" id="deckState">STANDBY · READY TO CUT</span>
+                <strong class="oled-now" id="deckNow">Drop songs or a playlist to begin</strong>
+              </div>
+            </div>
+
+            <div class="oled-metrics">
+              <div class="vu-meter" id="vuMeter" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="metric-row">
+                <span class="metric"><em id="slotStat">0/3</em> CH</span>
+                <span class="metric"><em id="speedStat">—</em></span>
+                <span class="metric"><em id="countStat">0/0</em> TRACKS</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Transfer Queue Panel -->
+        <section class="panel queue-panel" aria-label="Active download queue">
+          <div class="panel-head">
+            <div class="panel-label">
+              <span class="mono-tag">TRANSFER RACK</span>
+              <h2>Active Queue</h2>
+            </div>
+            <div class="queue-tools">
+              <button type="button" class="chip-btn" id="retryFailedBtn" hidden>Retry failed</button>
+              <button type="button" class="chip-btn danger" id="cancelAllBtn" hidden>Cancel all</button>
+              <button type="button" class="chip-btn" id="clearDoneBtn" hidden>Clear finished</button>
+            </div>
+          </div>
+
+          <ul class="queue-list" id="queueList"></ul>
+
+          <div class="empty-rack" id="emptyRack">
+            <div class="empty-copy">
+              <strong>The transfer rack is quiet.</strong>
+              <p>Paste song names, YouTube URLs, or full playlists on the left — Solco embeds cover art and tags automatically.</p>
+            </div>
+            <div class="starter-row">
+              <span class="mono-tag">QUICK TRY</span>
+              <button type="button" class="starter-chip" data-sample="Nujabes - Feather">Nujabes – Feather</button>
+              <button type="button" class="starter-chip" data-sample="Daft Punk - Digital Love">Daft Punk – Digital Love</button>
+              <button type="button" class="starter-chip" data-sample="Miles Davis - Blue in Green">Miles Davis – Blue in Green</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- VIEW 2: RECORD CRATE (HISTORY) -->
+    <section class="crate-view" id="viewCrate" hidden aria-label="Download history archive">
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-tile">
+          <span class="mono-tag">TRACKS SAVED</span>
+          <strong id="statSaved">0</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="mono-tag">FAVORITE CODEC</span>
+          <strong id="statCodec">—</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="mono-tag">SUCCESS RATE</span>
+          <strong id="statRate">—</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="mono-tag">LATEST PRESSING</span>
+          <strong id="statLatest">—</strong>
+        </div>
+      </div>
+
+      <div class="panel crate-panel">
+        <div class="crate-toolbar">
+          <div class="search-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="histSearch" type="search" placeholder="Filter by title, artist, or link…  (press /)" aria-label="Search download history">
+          </div>
+
+          <div class="filter-pills" id="fmtFilters" role="group" aria-label="Filter history by format">
+            <button type="button" data-fmt="all" aria-pressed="true">All</button>
+            <button type="button" data-fmt="mp3" aria-pressed="false">MP3</button>
+            <button type="button" data-fmt="m4a" aria-pressed="false">M4A</button>
+            <button type="button" data-fmt="opus" aria-pressed="false">OPUS</button>
+            <button type="button" data-fmt="flac" aria-pressed="false">FLAC</button>
+            <button type="button" data-fmt="wav" aria-pressed="false">WAV</button>
+          </div>
+
+          <div class="crate-right-tools">
+            <div class="view-toggle" id="layoutToggle" role="group" aria-label="History layout">
+              <button type="button" data-layout="grid" aria-pressed="true" title="Record Crate Grid">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              </button>
+              <button type="button" data-layout="list" aria-pressed="false" title="Chronological Ledger">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+              </button>
+            </div>
+            <button type="button" class="chip-btn danger" id="clearHistBtn">Clear history</button>
+          </div>
+        </div>
+
+        <div class="crate-grid" id="crateGrid"></div>
+        <ul class="ledger-list" id="ledgerList" hidden></ul>
+
+        <div class="empty-rack" id="emptyCrate" hidden>
+          <div class="empty-copy">
+            <strong id="emptyCrateTitle">Your record crate is empty.</strong>
+            <p id="emptyCrateSub">Finished pressings will be archived here with one-click re-download and folder access.</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
-  <ul id="queue"></ul>
-  <p class="empty" id="empty">The queue is empty. Paste a title, a link or a playlist and press Download.</p>
-  <div class="bottom"><button class="link" id="clear" hidden>Remove finished</button></div>
-</section>
-</div>
 
-<section id="v-history" hidden>
-  <div class="hbar"><input id="hq" type="search" placeholder="Search history" aria-label="Search history"><button class="link" id="hclear">Clear history</button></div>
-  <ul id="hlist"></ul>
-  <p class="empty" id="hempty">No downloads yet. Finished downloads will show up here.</p>
-</section>
-</main>
-<div class="toast" id="toast" role="status"></div>
+  <!-- Custom Confirmation Modal -->
+  <div class="modal-backdrop" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <span class="mono-tag">ARCHIVE ACTION</span>
+      <h3 id="modalTitle">Clear entire download history?</h3>
+      <p id="modalDesc">This removes entries from Solco’s ledger only. Your downloaded audio files on disk will not be touched.</p>
+      <div class="modal-actions">
+        <button type="button" class="chip-btn" id="modalCancel">Keep history</button>
+        <button type="button" class="chip-btn danger-solid" id="modalConfirm">Clear archive</button>
+      </div>
+    </div>
+  </div>
 
-<script>
-const $ = s => document.querySelector(s);
-const ACTIVE = ['resolving', 'queued', 'downloading', 'converting'];
-const isPlaylist = l => /[?&]list=|\/playlist/.test(l);
-let fmt = 'mp3', view = 'download', hSig = '', toastTimer;
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
-}
-async function api(path, body) {
-  try {
-    const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Solco': '1' }, body: JSON.stringify(body) } : {});
-    const data = await r.json();
-    if (!r.ok) { toast(data.error || 'Something went wrong.'); return null; }
-    return data;
-  } catch { toast('Can’t reach the server. Check that server.py is still running.'); return null; }
-}
-const lines = () => [...new Set($('#items').value.split('\n').map(l => l.trim()).filter(Boolean))];
-function refreshGo() {
-  const l = lines(), n = l.length, pl = l.some(isPlaylist);
-  $('#go').disabled = !n;
-  $('#go').textContent = !n ? 'Download' : pl ? (n === 1 ? 'Download playlist' : `Download ${n} items, including a playlist`) : n === 1 ? 'Download 1 track' : `Download ${n} tracks`;
-}
-$('#items').addEventListener('input', refreshGo);
-$('#fmts').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  fmt = b.dataset.f;
-  document.querySelectorAll('#fmts button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('#q').disabled = fmt === 'flac' || fmt === 'wav';
-});
-$('#go').onclick = async () => {
-  try { localStorage.setItem('solco-dir', $('#dir').value); } catch {}
-  const r = await api('add', { items: lines(), fmt, quality: $('#q').value, dir: $('#dir').value });
-  if (r) { $('#items').value = ''; refreshGo(); poll(); }
-};
-$('#open').onclick = () => api('open', { dir: $('#dir').value });
-$('#clear').onclick = async () => { await api('clear', {}); poll(); };
-
-$('#tabs').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  view = b.dataset.v;
-  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('#v-download').hidden = view !== 'download';
-  $('#v-history').hidden = view !== 'history';
-  if (view === 'history') loadHistory();
-});
-
-function statusText(j) {
-  switch (j.status) {
-    case 'resolving': return 'Reading link…';
-    case 'queued': return 'Queued';
-    case 'downloading': return `Downloading… ${Math.round(j.progress)}%` + (j.speed ? ` at ${j.speed}` : '');
-    case 'converting': return `Converting to ${j.fmt.toUpperCase()}…`;
-    case 'done': return 'Saved';
-    case 'canceled': return 'Canceled';
-    default: return 'Failed: ' + j.error;
-  }
-}
-function render(jobs) {
-  const q = $('#queue'), ids = new Set(jobs.map(j => j.id));
-  [...q.children].forEach(li => { if (!ids.has(li.dataset.id)) li.remove(); });
-  jobs.forEach(j => {
-    let li = q.querySelector(`[data-id="${j.id}"]`);
-    if (!li) {
-      li = document.createElement('li'); li.dataset.id = j.id;
-      li.innerHTML = '<div class="top"><span class="t"></span><button class="x" aria-label="Cancel" title="Cancel">×</button></div><div class="bar"><i></i></div><small></small>';
-      li.querySelector('.x').onclick = () => api('cancel', { id: j.id });
-      q.append(li);
-    }
-    li.className = j.status;
-    li.querySelector('.t').textContent = j.title;
-    li.querySelector('.t').title = j.title;
-    li.querySelector('i').style.width = j.progress + '%';
-    li.querySelector('small').textContent = statusText(j);
-  });
-  const tot = jobs.length, active = jobs.some(j => ACTIVE.includes(j.status));
-  const sum = jobs.reduce((a, j) => a + (ACTIVE.includes(j.status) ? j.progress : 100), 0);
-  const pct = tot ? Math.round(sum / tot) : 0, done = jobs.filter(j => j.status === 'done').length;
-  $('#pg').style.strokeDashoffset = 100 - pct;
-  $('#pct').textContent = tot ? pct + '%' : '–';
-  $('#cap').textContent = !tot ? 'waiting' : active ? `${done} of ${tot}` : 'complete';
-  $('#record').classList.toggle('on', active);
-  $('#empty').hidden = tot > 0;
-  $('#clear').hidden = !jobs.some(j => !ACTIVE.includes(j.status));
-}
-async function poll() {
-  const r = await api('jobs'); if (!r) return;
-  if (!$('#dir').value) { let s = ''; try { s = localStorage.getItem('solco-dir'); } catch {} $('#dir').value = s || r.dir; }
-  render(r.jobs);
-}
-
-const dayLabel = d => {
-  const t = new Date(), y = new Date(Date.now() - 864e5);
-  if (d.toDateString() === t.toDateString()) return 'Today';
-  if (d.toDateString() === y.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-};
-function renderHistory(h) {
-  const f = $('#hq').value.trim().toLowerCase();
-  const rows = h.filter(x => !f || x.title.toLowerCase().includes(f));
-  const sig = JSON.stringify(rows.map(x => x.id)); if (sig === hSig) return; hSig = sig;
-  const ul = $('#hlist'); ul.replaceChildren(); let day = '';
-  $('#hempty').hidden = rows.length > 0;
-  $('#hempty').textContent = h.length ? 'No matches.' : 'No downloads yet. Finished downloads will show up here.';
-  rows.forEach(x => {
-    const d = new Date(x.at), label = dayLabel(d);
-    if (label !== day) { day = label; const g = document.createElement('li'); g.className = 'day'; g.textContent = label; ul.append(g); }
-    const li = document.createElement('li'); li.className = 'h';
-    li.innerHTML = '<span class="t"></span><div class="meta"><span class="badge"></span><span class="st"></span><span class="tm"></span></div><div class="acts"><button class="link ag">Download again</button><button class="link op">Open folder</button></div>';
-    li.querySelector('.t').textContent = x.title;
-    li.querySelector('.badge').textContent = x.fmt.toUpperCase();
-    const st = li.querySelector('.st');
-    st.textContent = x.status === 'done' ? 'Saved' : 'Failed: ' + x.error; st.className = 'st ' + (x.status === 'done' ? 'ok' : 'bad');
-    li.querySelector('.tm').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    li.querySelector('.ag').onclick = async () => { if (await api('add', { items: [x.query], fmt: x.fmt, quality: x.quality, dir: x.dir })) toast('Added to the queue.'); };
-    li.querySelector('.op').onclick = () => api('open', { dir: x.dir });
-    ul.append(li);
-  });
-}
-let HIST = [];
-async function loadHistory() { const r = await api('history'); if (r) { HIST = r.history; renderHistory(HIST); } }
-$('#hq').addEventListener('input', () => renderHistory(HIST));
-$('#hclear').onclick = async () => {
-  if (confirm('Clear the whole download history? The downloaded files are not deleted.')) { await api('history/clear', {}); hSig = ''; loadHistory(); }
-};
-
-poll(); setInterval(poll, 900);
-setInterval(() => { if (view === 'history') loadHistory(); }, 2000);
-</script>
+  <script src="./app.js" defer></script>
 </body>
 </html>

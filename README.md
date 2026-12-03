@@ -68,6 +68,7 @@ Keep yt-dlp up to date, since sites change often: `pip install -U yt-dlp`.
 server.py        local HTTP server and yt-dlp wrapper
 index.html       interface
 style.css        styles
+app.js           client logic
 requirements.txt
 ```
 

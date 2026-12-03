@@ -16,11 +16,18 @@ BASE = Path(__file__).parent
 HOME = Path.home().resolve()
 DEFAULT_DIR = HOME / "Music" / "Solco"
 HISTORY_FILE = BASE / "history.json"
-STATIC = {"/": ("index.html", "text/html; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+STATIC = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "application/javascript; charset=utf-8"),
+}
+MAX_WORKERS = 3
 JOBS, CANCEL = {}, {}
-POOL = ThreadPoolExecutor(3)
+POOL = ThreadPoolExecutor(MAX_WORKERS)
 CODECS = {"mp3", "m4a", "opus", "flac", "wav"}
 HLOCK = threading.Lock()
+JLOCK = threading.Lock()
+HAS_FFMPEG = bool(shutil.which("ffmpeg"))
 clean = lambda e: re.sub(r"\x1b\[[0-9;]*m", "", str(e)).replace("ERROR: ", "")[:180]
 
 try:
@@ -31,18 +38,21 @@ except (OSError, ValueError):
 
 def record(j):
     """Append a finished (or failed) job to the persistent history."""
+    keys = ("id", "title", "query", "status", "error", "fmt", "quality", "dir", "artist", "thumb", "duration")
     with HLOCK:
-        HISTORY.insert(0, {k: j[k] for k in ("id", "title", "query", "status", "error", "fmt", "quality", "dir")}
+        HISTORY.insert(0, {k: j.get(k, "") for k in keys}
                        | {"at": datetime.now().isoformat(timespec="seconds")})
         del HISTORY[1000:]
         HISTORY_FILE.write_text(json.dumps(HISTORY, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def new_job(title, query, fmt, quality, folder, status="queued"):
+def new_job(title, query, fmt, quality, folder, status="queued", artist="", thumb="", duration=0):
     jid = uuid.uuid4().hex[:8]
-    JOBS[jid] = {"id": jid, "title": title, "query": query, "status": status, "progress": 0, "speed": "",
-                 "error": "", "fmt": fmt, "quality": quality, "dir": str(folder)}
-    CANCEL[jid] = threading.Event()
+    with JLOCK:
+        JOBS[jid] = {"id": jid, "title": title, "query": query, "status": status, "progress": 0, "speed": "",
+                     "error": "", "fmt": fmt, "quality": quality, "dir": str(folder),
+                     "artist": artist, "thumb": thumb, "duration": duration}
+        CANCEL[jid] = threading.Event()
     return jid
 
 
@@ -57,9 +67,17 @@ def run(jid, target, fmt, quality, folder):
     def hook(d):
         if ev.is_set():
             raise yt_dlp.utils.DownloadCancelled()
-        title = (d.get("info_dict") or {}).get("title")
-        if title:
-            j["title"] = title
+        info = d.get("info_dict") or {}
+        if info.get("title"):
+            j["title"] = info["title"]
+        artist = info.get("artist") or info.get("track_artist") or info.get("uploader") or info.get("channel")
+        if artist and not j.get("artist"):
+            j["artist"] = artist
+        thumb = info.get("thumbnail")
+        if thumb and not j.get("thumb"):
+            j["thumb"] = thumb
+        if info.get("duration") and not j.get("duration"):
+            j["duration"] = int(info["duration"])
         if d["status"] == "downloading":
             total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
             if total:
@@ -113,7 +131,12 @@ def expand(jid, url, fmt, quality, folder):
         empty = new_job(url, url, fmt, quality, folder, "error")
         JOBS[empty]["error"] = "The playlist is empty or private."
     for link, e in tracks:
-        POOL.submit(run, new_job(e.get("title") or link, link, fmt, quality, folder), link, fmt, quality, folder)
+        thumbs = e.get("thumbnails") or []
+        thumb = e.get("thumbnail") or (thumbs[-1].get("url", "") if thumbs else "")
+        artist = e.get("artist") or e.get("uploader") or e.get("channel") or ""
+        duration = int(e.get("duration") or 0)
+        POOL.submit(run, new_job(e.get("title") or link, link, fmt, quality, folder,
+                                 artist=artist, thumb=thumb, duration=duration), link, fmt, quality, folder)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -134,13 +157,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.host_ok():
             return self.reply(403, {"error": "Host not allowed"})
-        if self.path in STATIC:
-            name, ctype = STATIC[self.path]
+        path = self.path.split("?", 1)[0]
+        if path in ("/studio", "/studio/", "/v2", "/v2/"):
+            self.send_response(302)
+            self.send_header("Location", "/")
+            self.end_headers()
+            return
+        if path in STATIC:
+            name, ctype = STATIC[path]
             return self.reply(200, (BASE / name).read_bytes(), ctype)
-        if self.path == "/api/jobs":
-            return self.reply(200, {"jobs": [dict(j) for j in list(JOBS.values())], "dir": str(DEFAULT_DIR)})
-        if self.path == "/api/history":
-            return self.reply(200, {"history": HISTORY})
+        if path == "/api/jobs":
+            with JLOCK:
+                jobs = [dict(j) for j in JOBS.values()]
+            return self.reply(200, {"jobs": jobs, "dir": str(DEFAULT_DIR),
+                                    "ffmpeg": HAS_FFMPEG, "slots": MAX_WORKERS})
+        if path == "/api/history":
+            with HLOCK:
+                hist = list(HISTORY)
+            return self.reply(200, {"history": hist})
         self.reply(404, {"error": "Not found"})
 
     def do_POST(self):
@@ -178,10 +212,25 @@ class Handler(BaseHTTPRequestHandler):
                 if JOBS[jid]["status"] in ("queued", "resolving"):
                     JOBS[jid]["status"] = "canceled"
             return self.reply(200, {})
+        if p == "/api/cancel-all":
+            with JLOCK:
+                for jid, ev in CANCEL.items():
+                    if JOBS[jid]["status"] in ("queued", "resolving", "downloading", "converting"):
+                        ev.set()
+                        if JOBS[jid]["status"] in ("queued", "resolving"):
+                            JOBS[jid]["status"] = "canceled"
+            return self.reply(200, {})
         if p == "/api/clear":
-            for jid in [k for k, v in JOBS.items() if v["status"] in ("done", "error", "canceled")]:
-                JOBS.pop(jid, None)
-                CANCEL.pop(jid, None)
+            with JLOCK:
+                for jid in [k for k, v in JOBS.items() if v["status"] in ("done", "error", "canceled")]:
+                    JOBS.pop(jid, None)
+                    CANCEL.pop(jid, None)
+            return self.reply(200, {})
+        if p == "/api/history/delete":
+            hid = b.get("id")
+            with HLOCK:
+                HISTORY[:] = [x for x in HISTORY if x.get("id") != hid]
+                HISTORY_FILE.write_text(json.dumps(HISTORY, ensure_ascii=False, indent=1), encoding="utf-8")
             return self.reply(200, {})
         if p == "/api/history/clear":
             with HLOCK:
@@ -201,7 +250,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    if not shutil.which("ffmpeg"):
+    if not HAS_FFMPEG:
         print("Warning: FFmpeg is not installed, conversion won't work.")
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     url = f"http://127.0.0.1:{PORT}"
