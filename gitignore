@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Solco runtime data
+history.json
+
+# Downloaded audio and leftovers
+*.mp3
+*.m4a
+*.opus
+*.flac
+*.wav
+*.part
+*.ytdl
+*.webp
+*.jpg
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

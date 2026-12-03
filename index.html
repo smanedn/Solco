@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solco</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💿</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>Solco</h1>
+  <p>Type the songs you want, one per line. Solco downloads them to your computer with cover art and tags.</p>
+  <nav class="pills tabs" id="tabs"><button aria-pressed="true" data-v="download">Download</button><button aria-pressed="false" data-v="history">History</button></nav>
+</header>
+
+<div class="grid" id="v-download">
+<section>
+  <textarea id="items" aria-label="Songs to download" placeholder="Daft Punk - Digital Love&#10;Nina Simone - Feeling Good&#10;https://www.youtube.com/playlist?list=…"></textarea>
+  <span class="lbl">Format</span>
+  <div class="pills" id="fmts">
+    <button aria-pressed="true" data-f="mp3">MP3</button><button aria-pressed="false" data-f="m4a">M4A</button><button aria-pressed="false" data-f="opus">Opus</button><button aria-pressed="false" data-f="flac">FLAC</button><button aria-pressed="false" data-f="wav">WAV</button>
+  </div>
+  <label class="lbl" for="q">Quality</label>
+  <select id="q"><option value="320">320 kbps</option><option value="256">256 kbps</option><option value="192">192 kbps</option><option value="128">128 kbps</option></select>
+  <label class="lbl" for="dir">Destination folder</label>
+  <div class="field"><input id="dir" spellcheck="false"><button class="ghost" id="open">Open</button></div>
+  <button id="go" disabled>Download</button>
+</section>
+
+<section>
+  <div class="record" id="record" aria-live="polite">
+    <div class="disc"></div>
+    <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="48"/><circle class="pg" id="pg" cx="50" cy="50" r="48" pathLength="100"/></svg>
+    <div class="label"><b id="pct">–</b><small id="cap">waiting</small></div>
+  </div>
+  <ul id="queue"></ul>
+  <p class="empty" id="empty">The queue is empty. Paste a title, a link or a playlist and press Download.</p>
+  <div class="bottom"><button class="link" id="clear" hidden>Remove finished</button></div>
+</section>
+</div>
+
+<section id="v-history" hidden>
+  <div class="hbar"><input id="hq" type="search" placeholder="Search history" aria-label="Search history"><button class="link" id="hclear">Clear history</button></div>
+  <ul id="hlist"></ul>
+  <p class="empty" id="hempty">No downloads yet. Finished downloads will show up here.</p>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const ACTIVE = ['resolving', 'queued', 'downloading', 'converting'];
+const isPlaylist = l => /[?&]list=|\/playlist/.test(l);
+let fmt = 'mp3', view = 'download', hSig = '', toastTimer;
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
+}
+async function api(path, body) {
+  try {
+    const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Solco': '1' }, body: JSON.stringify(body) } : {});
+    const data = await r.json();
+    if (!r.ok) { toast(data.error || 'Something went wrong.'); return null; }
+    return data;
+  } catch { toast('Can’t reach the server. Check that server.py is still running.'); return null; }
+}
+const lines = () => [...new Set($('#items').value.split('\n').map(l => l.trim()).filter(Boolean))];
+function refreshGo() {
+  const l = lines(), n = l.length, pl = l.some(isPlaylist);
+  $('#go').disabled = !n;
+  $('#go').textContent = !n ? 'Download' : pl ? (n === 1 ? 'Download playlist' : `Download ${n} items, including a playlist`) : n === 1 ? 'Download 1 track' : `Download ${n} tracks`;
+}
+$('#items').addEventListener('input', refreshGo);
+$('#fmts').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  fmt = b.dataset.f;
+  document.querySelectorAll('#fmts button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#q').disabled = fmt === 'flac' || fmt === 'wav';
+});
+$('#go').onclick = async () => {
+  try { localStorage.setItem('solco-dir', $('#dir').value); } catch {}
+  const r = await api('add', { items: lines(), fmt, quality: $('#q').value, dir: $('#dir').value });
+  if (r) { $('#items').value = ''; refreshGo(); poll(); }
+};
+$('#open').onclick = () => api('open', { dir: $('#dir').value });
+$('#clear').onclick = async () => { await api('clear', {}); poll(); };
+
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  view = b.dataset.v;
+  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#v-download').hidden = view !== 'download';
+  $('#v-history').hidden = view !== 'history';
+  if (view === 'history') loadHistory();
+});
+
+function statusText(j) {
+  switch (j.status) {
+    case 'resolving': return 'Reading link…';
+    case 'queued': return 'Queued';
+    case 'downloading': return `Downloading… ${Math.round(j.progress)}%` + (j.speed ? ` at ${j.speed}` : '');
+    case 'converting': return `Converting to ${j.fmt.toUpperCase()}…`;
+    case 'done': return 'Saved';
+    case 'canceled': return 'Canceled';
+    default: return 'Failed: ' + j.error;
+  }
+}
+function render(jobs) {
+  const q = $('#queue'), ids = new Set(jobs.map(j => j.id));
+  [...q.children].forEach(li => { if (!ids.has(li.dataset.id)) li.remove(); });
+  jobs.forEach(j => {
+    let li = q.querySelector(`[data-id="${j.id}"]`);
+    if (!li) {
+      li = document.createElement('li'); li.dataset.id = j.id;
+      li.innerHTML = '<div class="top"><span class="t"></span><button class="x" aria-label="Cancel" title="Cancel">×</button></div><div class="bar"><i></i></div><small></small>';
+      li.querySelector('.x').onclick = () => api('cancel', { id: j.id });
+      q.append(li);
+    }
+    li.className = j.status;
+    li.querySelector('.t').textContent = j.title;
+    li.querySelector('.t').title = j.title;
+    li.querySelector('i').style.width = j.progress + '%';
+    li.querySelector('small').textContent = statusText(j);
+  });
+  const tot = jobs.length, active = jobs.some(j => ACTIVE.includes(j.status));
+  const sum = jobs.reduce((a, j) => a + (ACTIVE.includes(j.status) ? j.progress : 100), 0);
+  const pct = tot ? Math.round(sum / tot) : 0, done = jobs.filter(j => j.status === 'done').length;
+  $('#pg').style.strokeDashoffset = 100 - pct;
+  $('#pct').textContent = tot ? pct + '%' : '–';
+  $('#cap').textContent = !tot ? 'waiting' : active ? `${done} of ${tot}` : 'complete';
+  $('#record').classList.toggle('on', active);
+  $('#empty').hidden = tot > 0;
+  $('#clear').hidden = !jobs.some(j => !ACTIVE.includes(j.status));
+}
+async function poll() {
+  const r = await api('jobs'); if (!r) return;
+  if (!$('#dir').value) { let s = ''; try { s = localStorage.getItem('solco-dir'); } catch {} $('#dir').value = s || r.dir; }
+  render(r.jobs);
+}
+
+const dayLabel = d => {
+  const t = new Date(), y = new Date(Date.now() - 864e5);
+  if (d.toDateString() === t.toDateString()) return 'Today';
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+};
+function renderHistory(h) {
+  const f = $('#hq').value.trim().toLowerCase();
+  const rows = h.filter(x => !f || x.title.toLowerCase().includes(f));
+  const sig = JSON.stringify(rows.map(x => x.id)); if (sig === hSig) return; hSig = sig;
+  const ul = $('#hlist'); ul.replaceChildren(); let day = '';
+  $('#hempty').hidden = rows.length > 0;
+  $('#hempty').textContent = h.length ? 'No matches.' : 'No downloads yet. Finished downloads will show up here.';
+  rows.forEach(x => {
+    const d = new Date(x.at), label = dayLabel(d);
+    if (label !== day) { day = label; const g = document.createElement('li'); g.className = 'day'; g.textContent = label; ul.append(g); }
+    const li = document.createElement('li'); li.className = 'h';
+    li.innerHTML = '<span class="t"></span><div class="meta"><span class="badge"></span><span class="st"></span><span class="tm"></span></div><div class="acts"><button class="link ag">Download again</button><button class="link op">Open folder</button></div>';
+    li.querySelector('.t').textContent = x.title;
+    li.querySelector('.badge').textContent = x.fmt.toUpperCase();
+    const st = li.querySelector('.st');
+    st.textContent = x.status === 'done' ? 'Saved' : 'Failed: ' + x.error; st.className = 'st ' + (x.status === 'done' ? 'ok' : 'bad');
+    li.querySelector('.tm').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    li.querySelector('.ag').onclick = async () => { if (await api('add', { items: [x.query], fmt: x.fmt, quality: x.quality, dir: x.dir })) toast('Added to the queue.'); };
+    li.querySelector('.op').onclick = () => api('open', { dir: x.dir });
+    ul.append(li);
+  });
+}
+let HIST = [];
+async function loadHistory() { const r = await api('history'); if (r) { HIST = r.history; renderHistory(HIST); } }
+$('#hq').addEventListener('input', () => renderHistory(HIST));
+$('#hclear').onclick = async () => {
+  if (confirm('Clear the whole download history? The downloaded files are not deleted.')) { await api('history/clear', {}); hSig = ''; loadHistory(); }
+};
+
+poll(); setInterval(poll, 900);
+setInterval(() => { if (view === 'history') loadHistory(); }, 2000);
+</script>
+</body>
+</html>
