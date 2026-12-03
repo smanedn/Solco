@@ -20,6 +20,7 @@ STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "application/javascript; charset=utf-8"),
+    "/assets/logo.png": ("assets/logo.png", "image/png"),
 }
 MAX_WORKERS = 3
 JOBS, CANCEL = {}, {}
